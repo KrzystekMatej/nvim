@@ -21,6 +21,8 @@ return {
     "saghen/blink.cmp",
     opts = {
       keymap = vim.tbl_extend("force", completion_keys, {
+        ["<C-n>"] = { native_menu_key("<C-n>"), "select_next", "fallback_to_mappings" },
+        ["<C-p>"] = { native_menu_key("<C-p>"), "select_prev", "fallback_to_mappings" },
         ["<C-k>"] = false,
         ["<Tab>"] = { native_menu_key("<C-e><Tab>"), "snippet_forward", "fallback" },
         ["<S-Tab>"] = { native_menu_key("<C-e><S-Tab>"), "snippet_backward", "fallback" },
@@ -30,6 +32,8 @@ return {
       },
       cmdline = {
         keymap = vim.tbl_extend("force", completion_keys, {
+          ["<C-n>"] = { native_menu_key("<C-n>"), "select_next", "fallback" },
+          ["<C-p>"] = { native_menu_key("<C-p>"), "select_prev", "fallback" },
           ["<Tab>"] = { native_menu_key("<C-n>"), "show", "select_next" },
           ["<S-Tab>"] = { native_menu_key("<C-p>"), "show", "select_prev" },
         }),
@@ -60,6 +64,8 @@ return {
         keymaps = {
           ["<C-S-j>"] = "keymap.next_task",
           ["<C-S-k>"] = "keymap.prev_task",
+          ["<C-n>"] = "keymap.next_task",
+          ["<C-p>"] = "keymap.prev_task",
           ["<C-y>"] = "keymap.run_action",
           ["<C-S-y>"] = "keymap.run_action",
           ["<CR>"] = false,

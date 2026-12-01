@@ -23,6 +23,8 @@ return {
           local actions = {
             ["<C-S-j>"] = "list_down",
             ["<C-S-k>"] = "list_up",
+            ["<C-n>"] = "list_down",
+            ["<C-p>"] = "list_up",
             ["<C-y>"] = "confirm",
             ["<C-S-y>"] = "confirm",
             ["<CR>"] = "<Nop>",
