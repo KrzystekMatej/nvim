@@ -1,3 +1,44 @@
+local clipboard_group = vim.api.nvim_create_augroup("ExternalClipboardYank", { clear = true })
+local clipboard_before_focus_loss
+
+local function read_clipboard()
+  if vim.fn.has("clipboard") == 1 then
+    local ok, clipboard = pcall(vim.fn.getreginfo, "+")
+    if ok then
+      return clipboard
+    end
+  end
+end
+
+vim.api.nvim_create_autocmd("FocusLost", {
+  group = clipboard_group,
+  desc = "Remember the clipboard before switching away",
+  callback = function()
+    clipboard_before_focus_loss = read_clipboard()
+  end,
+})
+
+vim.api.nvim_create_autocmd("FocusGained", {
+  group = clipboard_group,
+  desc = "Save new external clipboard text in register 0",
+  callback = function()
+    local previous = clipboard_before_focus_loss
+    clipboard_before_focus_loss = nil
+    if not previous then
+      return
+    end
+
+    local clipboard = read_clipboard()
+    local lines = clipboard and clipboard.regcontents
+    if not lines or #lines == 0 or (#lines == 1 and lines[1] == "" and clipboard.regtype == "v") then
+      return
+    end
+    if clipboard.regtype ~= previous.regtype or not vim.deep_equal(lines, previous.regcontents) then
+      vim.fn.setreg("0", lines, clipboard.regtype)
+    end
+  end,
+})
+
 vim.api.nvim_create_autocmd("User", {
   pattern = "MiniFilesActionCreate",
   callback = function(args)
