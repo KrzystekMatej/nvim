@@ -92,11 +92,60 @@ local function open_chats(session_id)
   return matches
 end
 
+local function last_used_model(session_id)
+  local codex_home = vim.env.CODEX_HOME
+  if not codex_home or codex_home == "" then
+    codex_home = vim.fn.expand("~/.codex")
+  end
+  local suffix = "-" .. session_id .. ".jsonl"
+  local function matches(name)
+    return vim.startswith(name, "rollout-") and vim.endswith(name, suffix)
+  end
+
+  for _, directory in ipairs({ "sessions", "archived_sessions" }) do
+    local path = vim.fs.find(matches, { path = vim.fs.joinpath(codex_home, directory), type = "file" })[1]
+    local file = path and io.open(path, "r")
+    if file then
+      local model
+      -- Session defaults can differ from the model recorded on the latest turn.
+      for line in file:lines() do
+        if line:find('"type"%s*:%s*"turn_context"') then
+          local ok, record = pcall(vim.json.decode, line)
+          if ok and type(record) == "table" and record.type == "turn_context" and type(record.payload) == "table" then
+            local value = record.payload.model
+            if type(value) == "string" and value ~= "" then
+              model = value
+            end
+          end
+        end
+      end
+      file:close()
+      if model then
+        return model
+      end
+    end
+  end
+end
+
+local function restore_model(conn, model)
+  local models = conn:get_models()
+  if not model or not models or models.currentModelId == model then
+    return
+  end
+  local available = vim.iter(models.availableModels):any(function(option)
+    return option.modelId == model
+  end)
+  if not available or not conn:set_model(model) then
+    notify("Could not restore the last-used model: " .. model, vim.log.levels.WARN)
+  end
+end
+
 local function load_chat(session, hidden)
   local cwd = type(session.cwd) == "string" and session.cwd or vim.fn.getcwd()
   assert(vim.fn.isdirectory(cwd) == 1, "The conversation's project directory no longer exists: " .. cwd)
   local conn = get_connection()
   assert(conn:can_load_session(), "This Codex adapter does not support resuming sessions.")
+  local model = last_used_model(session.sessionId)
   local updates = {}
   conn.session_id = session.sessionId
   conn._loading_session = true
@@ -121,6 +170,7 @@ local function load_chat(session, hidden)
   end
   if result.configOptions then
     conn:_apply_config_options(result.configOptions)
+    restore_model(conn, model)
   end
   if not hidden and vim.fs.normalize(cwd) ~= vim.fs.normalize(vim.fn.getcwd()) then
     vim.cmd.tabnew()

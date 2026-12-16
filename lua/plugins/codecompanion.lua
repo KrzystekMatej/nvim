@@ -58,6 +58,9 @@ return {
               },
               defaults = {
                 auth_method = "chat-gpt",
+                session_config_options = {
+                  model = "gpt-6.2-sol",
+                },
               },
             })
           end,
